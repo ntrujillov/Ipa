@@ -23,7 +23,7 @@ jobs:
           SDK_PATH=$(find /tmp/theos-sdks -maxdepth 1 -name "iPhoneOS*.sdk" | sort -V | tail -n 1)
           echo "IOS_SDK=$SDK_PATH" >> $GITHUB_ENV
 
-      - name: Prepare SDL3 in ../deps/SDL and dummy GAME_DIR
+      - name: Prepare SDL3, dummy GAME_DIR, and iOS runtime stub archive
         run: |
           mkdir -p ../deps
           curl -L https://github.com/libsdl-org/SDL/releases/download/release-3.4.16/SDL3-3.4.16.tar.gz -o /tmp/sdl3.tar.gz
@@ -41,12 +41,17 @@ jobs:
           }
           EOF
 
+          /usr/bin/clang --target=arm64-apple-ios16.0 -isysroot "$IOS_SDK" \
+            -c "$RUNNER_TEMP/ios_compat_stubs.c" -o "$RUNNER_TEMP/ios_compat_stubs.o"
+          llvm-ar rcs "$RUNNER_TEMP/libios_stubs.a" "$RUNNER_TEMP/ios_compat_stubs.o"
+
       - name: Build Butterscotch for iOS on Linux
         run: |
           export CC=/usr/bin/clang
           export CXX=/usr/bin/clang++
           export OBJC=/usr/bin/clang
           IOS_FLAGS="--target=arm64-apple-ios16.0 -isysroot $IOS_SDK -fuse-ld=lld -mlinker-version=857.1 -DMA_NO_APPLE"
+          LINKER_FLAGS="-fuse-ld=lld $RUNNER_TEMP/libios_stubs.a"
           cmake -B build-ios -G Ninja \
             -DPLATFORM=ios \
             -DBACKEND=sdl3 \
@@ -60,15 +65,7 @@ jobs:
             -DCMAKE_C_FLAGS="$IOS_FLAGS" \
             -DCMAKE_CXX_FLAGS="$IOS_FLAGS" \
             -DCMAKE_OBJC_FLAGS="$IOS_FLAGS" \
-            -DCMAKE_EXE_LINKER_FLAGS="-fuse-ld=lld"
-          cmake --build build-ios || true
-
-          /usr/bin/clang --target=arm64-apple-ios16.0 -isysroot "$IOS_SDK" -c "$RUNNER_TEMP/ios_compat_stubs.c" -o "$RUNNER_TEMP/ios_compat_stubs.o"
-          MAIN_BIN=$(find build-ios -maxdepth 2 -type f -executable | head -n 1)
-          if [ -n "$MAIN_BIN" ]; then
-            /usr/bin/clang --target=arm64-apple-ios16.0 -isysroot "$IOS_SDK" -fuse-ld=lld -mlinker-version=857.1 "$RUNNER_TEMP/ios_compat_stubs.o" -o "$MAIN_BIN" || true
-          fi
-
+            -DCMAKE_EXE_LINKER_FLAGS="$LINKER_FLAGS"
           cmake --build build-ios
 
       - name: Package IPA
