@@ -73,6 +73,13 @@ jobs:
           mkdir -p Payload/Butterscotch.app
           BIN_PATH=$(find build-ios -maxdepth 2 -type f -executable | head -n 1)
           cp "$BIN_PATH" Payload/Butterscotch.app/Butterscotch
+
+          if [ -f "icon.png" ]; then
+            cp "icon.png" Payload/Butterscotch.app/AppIcon60x60@2x.png
+            cp "icon.png" Payload/Butterscotch.app/AppIcon76x76@2x~ipad.png
+            cp "icon.png" Payload/Butterscotch.app/AppIcon83.5x83.5@2x~ipad.png
+          fi
+
           cat << 'EOF' > Payload/Butterscotch.app/Info.plist
           <?xml version="1.0" encoding="UTF-8"?>
           <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -80,13 +87,39 @@ jobs:
           <dict>
             <key>CFBundleExecutable</key><string>Butterscotch</string>
             <key>CFBundleIdentifier</key><string>com.butterscotch.ios</string>
-            <key>CFBundleName</key><string>Butterscotch</string>
+            <key>CFBundleDisplayName</key><string>Deltarune 1</string>
+            <key>CFBundleName</key><string>Deltarune 1</string>
             <key>CFBundlePackageType</key><string>APPL</string>
             <key>CFBundleShortVersionString</key><string>1.0</string>
             <key>CFBundleVersion</key><string>1</string>
             <key>MinimumOSVersion</key><string>16.0</string>
             <key>UIFileSharingEnabled</key><true/>
             <key>LSSupportsOpeningDocumentsInPlace</key><true/>
+            <key>CFBundleIcons</key>
+            <dict>
+              <key>CFBundlePrimaryIcon</key>
+              <dict>
+                <key>CFBundleIconFiles</key>
+                <array>
+                  <string>AppIcon60x60</string>
+                </array>
+                <key>UIPrerenderedIcon</key>
+                <false/>
+              </dict>
+            </dict>
+            <key>CFBundleIcons~ipad</key>
+            <dict>
+              <key>CFBundlePrimaryIcon</key>
+              <dict>
+                <key>CFBundleIconFiles</key>
+                <array>
+                  <string>AppIcon76x76</string>
+                  <string>AppIcon83.5x83.5</string>
+                </array>
+                <key>UIPrerenderedIcon</key>
+                <false/>
+              </dict>
+            </dict>
           </dict>
           </plist>
           EOF
