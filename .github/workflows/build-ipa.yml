@@ -1,4 +1,4 @@
-name: Build Butterscotch iOS IPA - Deltarune (Linux)
+name: Build Butterscotch iOS IPA - Undertale (Linux)
 
 on:
   workflow_dispatch:
@@ -86,9 +86,9 @@ jobs:
           <plist version="1.0">
           <dict>
             <key>CFBundleExecutable</key><string>Butterscotch</string>
-            <key>CFBundleIdentifier</key><string>com.butterscotch.ios.main</string>
-            <key>CFBundleDisplayName</key><string>Deltarune</string>
-            <key>CFBundleName</key><string>Deltarune</string>
+            <key>CFBundleIdentifier</key><string>com.butterscotch.ios.undertale</string>
+            <key>CFBundleDisplayName</key><string>Undertale</string>
+            <key>CFBundleName</key><string>Undertale</string>
             <key>CFBundlePackageType</key><string>APPL</string>
             <key>CFBundleShortVersionString</key><string>1.0</string>
             <key>CFBundleVersion</key><string>1</string>
@@ -123,10 +123,10 @@ jobs:
           </dict>
           </plist>
           EOF
-          zip -r Deltarune-iOS.ipa Payload
+          zip -r Undertale-iOS.ipa Payload
 
       - name: Upload IPA artifact
         uses: actions/upload-artifact@v4
         with:
-          name: Deltarune-iOS-IPA
-          path: Deltarune-iOS.ipa
+          name: Undertale-iOS-IPA
+          path: Undertale-iOS.ipa
