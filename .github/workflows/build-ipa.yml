@@ -25,15 +25,18 @@ jobs:
 
       - name: Build SDL3 for iOS on Linux
         run: |
+          export CC=/usr/bin/clang
+          export CXX=/usr/bin/clang++
+          export OBJC=/usr/bin/clang
           curl -L https://github.com/libsdl-org/SDL/releases/download/release-3.4.16/SDL3-3.4.16.tar.gz -o sdl3.tar.gz
           tar -xzf sdl3.tar.gz
           IOS_FLAGS="--target=arm64-apple-ios16.0 -isysroot $IOS_SDK -fuse-ld=lld -mlinker-version=857.1"
           cmake -B build-sdl3-ios -S SDL3-3.4.16 -G Ninja \
             -DCMAKE_SYSTEM_NAME=iOS \
             -DCMAKE_OSX_SYSROOT="$IOS_SDK" \
-            -DCMAKE_C_COMPILER=clang \
-            -DCMAKE_CXX_COMPILER=clang++ \
-            -DCMAKE_OBJC_COMPILER=clang \
+            -DCMAKE_C_COMPILER=/usr/bin/clang \
+            -DCMAKE_CXX_COMPILER=/usr/bin/clang++ \
+            -DCMAKE_OBJC_COMPILER=/usr/bin/clang \
             -DCMAKE_LINKER=ld64.lld \
             -DCMAKE_C_FLAGS="$IOS_FLAGS" \
             -DCMAKE_CXX_FLAGS="$IOS_FLAGS" \
@@ -47,6 +50,9 @@ jobs:
 
       - name: Build Butterscotch for iOS on Linux
         run: |
+          export CC=/usr/bin/clang
+          export CXX=/usr/bin/clang++
+          export OBJC=/usr/bin/clang
           export PKG_CONFIG_PATH="$PWD/sdl3-ios-install/lib/pkgconfig:$PWD/sdl3-ios-install/share/pkgconfig"
           IOS_FLAGS="--target=arm64-apple-ios16.0 -isysroot $IOS_SDK -fuse-ld=lld -mlinker-version=857.1 -DMA_NO_APPLE"
           cmake -B build-ios -G Ninja \
@@ -54,9 +60,9 @@ jobs:
             -DBACKEND=sdl3 \
             -DCMAKE_SYSTEM_NAME=iOS \
             -DCMAKE_OSX_SYSROOT="$IOS_SDK" \
-            -DCMAKE_C_COMPILER=clang \
-            -DCMAKE_CXX_COMPILER=clang++ \
-            -DCMAKE_OBJC_COMPILER=clang \
+            -DCMAKE_C_COMPILER=/usr/bin/clang \
+            -DCMAKE_CXX_COMPILER=/usr/bin/clang++ \
+            -DCMAKE_OBJC_COMPILER=/usr/bin/clang \
             -DCMAKE_LINKER=ld64.lld \
             -DCMAKE_C_FLAGS="$IOS_FLAGS" \
             -DCMAKE_CXX_FLAGS="$IOS_FLAGS" \
