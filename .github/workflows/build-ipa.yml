@@ -1,0 +1,55 @@
+name: Build Butterscotch iOS IPA
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Install dependencies via Homebrew
+        run: |
+          brew install cmake pkg-config
+
+      - name: Download and build SDL3 for iOS
+        run: |
+          curl -L https://github.com/libsdl-org/SDL/releases/download/release-3.4.16/SDL3-3.4.16.tar.gz -o sdl3.tar.gz
+          tar -xzf sdl3.tar.gz
+          cmake -B build-sdl3-ios -S SDL3-3.4.16 -G Xcode \
+            -DCMAKE_SYSTEM_NAME=iOS \
+            -DCMAKE_OSX_ARCHITECTURES=arm64 \
+            -DCMAKE_OSX_DEPLOYMENT_TARGET=16.0 \
+            -DCMAKE_INSTALL_PREFIX="$PWD/sdl3-ios-install" \
+            -DBUILD_SHARED_LIBS=OFF
+          cmake --build build-sdl3-ios --config Release --target install -- -sdk iphoneos CODE_SIGNING_ALLOWED=NO
+
+      - name: Configure and build Butterscotch for iOS
+        run: |
+          export PKG_CONFIG_PATH="$PWD/sdl3-ios-install/lib/pkgconfig:$PWD/sdl3-ios-install/share/pkgconfig"
+          cmake -B build-ios -G Xcode \
+            -DBACKEND=sdl3 \
+            -DCMAKE_SYSTEM_NAME=iOS \
+            -DCMAKE_OSX_ARCHITECTURES=arm64 \
+            -DCMAKE_OSX_DEPLOYMENT_TARGET=16.0 \
+            -DCMAKE_PREFIX_PATH="$PWD/sdl3-ios-install" \
+            -DCMAKE_C_FLAGS="-DMA_NO_APPLE" \
+            -DCMAKE_CXX_FLAGS="-DMA_NO_APPLE"
+          cmake --build build-ios --config Release -- -sdk iphoneos CODE_SIGNING_ALLOWED=NO
+
+      - name: Package IPA
+        run: |
+          mkdir -p Payload
+          APP_PATH=$(find build-ios -name "*.app" -type d | head -n 1)
+          cp -r "$APP_PATH" Payload/
+          zip -r Butterscotch-iOS.ipa Payload
+
+      - name: Upload IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Butterscotch-iOS-IPA
+          path: Butterscotch-iOS.ipa
