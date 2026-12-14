@@ -33,6 +33,14 @@ jobs:
           mkdir -p "$RUNNER_TEMP/dummy_game"
           : > "$RUNNER_TEMP/dummy_game/data.win"
 
+          cat << 'EOF' > "$RUNNER_TEMP/ios_compat_stubs.c"
+          #include <stdint.h>
+          int32_t __isPlatformVersionAtLeast(uint32_t platform, uint32_t major, uint32_t minor, uint32_t patch) {
+              (void)platform; (void)major; (void)minor; (void)patch;
+              return 1;
+          }
+          EOF
+
       - name: Build Butterscotch for iOS on Linux
         run: |
           export CC=/usr/bin/clang
@@ -53,6 +61,14 @@ jobs:
             -DCMAKE_CXX_FLAGS="$IOS_FLAGS" \
             -DCMAKE_OBJC_FLAGS="$IOS_FLAGS" \
             -DCMAKE_EXE_LINKER_FLAGS="-fuse-ld=lld"
+          cmake --build build-ios || true
+
+          /usr/bin/clang --target=arm64-apple-ios16.0 -isysroot "$IOS_SDK" -c "$RUNNER_TEMP/ios_compat_stubs.c" -o "$RUNNER_TEMP/ios_compat_stubs.o"
+          MAIN_BIN=$(find build-ios -maxdepth 2 -type f -executable | head -n 1)
+          if [ -n "$MAIN_BIN" ]; then
+            /usr/bin/clang --target=arm64-apple-ios16.0 -isysroot "$IOS_SDK" -fuse-ld=lld -mlinker-version=857.1 "$RUNNER_TEMP/ios_compat_stubs.o" -o "$MAIN_BIN" || true
+          fi
+
           cmake --build build-ios
 
       - name: Package IPA
